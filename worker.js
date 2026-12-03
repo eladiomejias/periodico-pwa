@@ -1,12 +1,60 @@
-const cache_name = "elperiodico-v7";
-const fine_caches = [cache_name];
+const cache_name = "elperiodico-v8";
+const article_cache_name = "elperiodico-articles-v1";
+const fine_caches = [cache_name, article_cache_name];
+const max_cached_article_responses = 100;
 const static_files = [
     "/",
+    "/index.html",
     "/script.js",
     "/css/style.css",
-    "/index.html",
-    "/sources.json"
+    "/manifest.json",
+    "/sources.json",
+    "/static/144.png",
+    "/static/192.png",
+    "/static/512.png",
+    "/static/solid.png",
+    "/static/el-periodico-black.svg",
+    "/static/el-periodico-white.svg"
 ];
+
+async function trimArticleCache(cache) {
+    const keys = await cache.keys();
+    const excess = keys.length - max_cached_article_responses;
+    if (excess <= 0) return;
+
+    await Promise.all(keys.slice(0, excess).map(function (request) {
+        return cache.delete(request);
+    }));
+}
+
+async function fetchArticles(request) {
+    const cache = await caches.open(article_cache_name);
+
+    try {
+        const response = await fetch(request);
+        if (!response.ok) {
+            return await cache.match(request) || response;
+        }
+
+        const result = await response.clone().json();
+        if (!result || !Array.isArray(result.news)) {
+            return await cache.match(request) || response;
+        }
+
+        try {
+            await cache.put(request, response.clone());
+            await trimArticleCache(cache);
+        } catch (error) {
+            console.error("Could not cache articles for offline use:", error);
+        }
+
+        return response;
+    } catch (error) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw error;
+    }
+}
 
 self.addEventListener("install", function (event) {
     self.skipWaiting();
@@ -42,6 +90,11 @@ self.addEventListener("fetch", function (event) {
             return;
         }
 
+        if (url.pathname.startsWith("/.netlify/functions/") && event.request.method === "GET") {
+            event.respondWith(fetchArticles(event.request));
+            return;
+        }
+
         event.respondWith(
             caches.match(event.request).then(function (response) {
                 return response || fetch(event.request);
@@ -51,15 +104,15 @@ self.addEventListener("fetch", function (event) {
 });
 
 self.addEventListener("activate", function (event) {
-    event.waitUntil(
+    event.waitUntil(Promise.all([
+        self.clients.claim(),
         caches.keys().then(function (keys) {
-            Promise.all(
-                keys.map(function (key) {
-                    if (!fine_caches.includes(key)) {
-                        return caches.delete(key);
-                    }
-                })
-            );
+            const oldCaches = keys.filter(function (key) {
+                return key.startsWith("elperiodico-") && !fine_caches.includes(key);
+            });
+            return Promise.all(oldCaches.map(function (key) {
+                return caches.delete(key);
+            }));
         })
-    )
+    ]));
 });

@@ -4,6 +4,8 @@ document.getElementById("toolbar_logo").onclick = function () {
 
 let sources = {};
 let serverSourceEndpoints = {};
+const articleCacheName = "elperiodico-articles-v1";
+const maxCachedArticleResponses = 100;
 
 let creator, current, animate;
 
@@ -260,11 +262,6 @@ function requestArticles(source) {
 
     const countryLow = storage.get("country") || "us";
     document.documentElement.lang = countryLow === "us" ? "en" : "es";
-    if (!navigator.onLine) {
-        showOfflineState();
-        disableLoader();
-        return;
-    }
 
     if (!sources[countryLow] || !Object.prototype.hasOwnProperty.call(sources[countryLow], source)) {
         handleArticleLoadError(source, new Error("Source is not configured for " + countryLow));
@@ -300,14 +297,29 @@ function handleArticleLoadError(source, error) {
 async function getServerArticles(source, endpoint, queryParams) {
     try {
         const query = queryParams ? "?" + new URLSearchParams(queryParams).toString() : "";
-        const response = await fetch("/.netlify/functions/" + endpoint + query);
-        if (!response.ok) {
-            throw new Error(endpoint + " function returned HTTP " + response.status);
-        }
+        const request = new Request(new URL("/.netlify/functions/" + endpoint + query, location.origin));
+        let result;
 
-        const result = await response.json();
-        if (!Array.isArray(result.news)) {
-            throw new Error(endpoint + " function returned an invalid response");
+        try {
+            const response = await fetch(request);
+            if (!response.ok) {
+                throw new Error(endpoint + " function returned HTTP " + response.status);
+            }
+
+            result = await response.clone().json();
+            if (!result || !Array.isArray(result.news)) {
+                throw new Error(endpoint + " function returned an invalid response");
+            }
+
+            await saveArticlesForOfflineUse(request, response);
+        } catch (error) {
+            const cachedResponse = await getCachedArticles(request);
+            if (!cachedResponse) throw error;
+
+            result = await cachedResponse.json();
+            if (!result || !Array.isArray(result.news)) {
+                throw new Error("Cached " + endpoint + " response is invalid");
+            }
         }
 
         combineArticles(result.news);
@@ -315,6 +327,37 @@ async function getServerArticles(source, endpoint, queryParams) {
         handleArticleLoadError(source, error);
     } finally {
         disableLoader();
+    }
+}
+
+async function saveArticlesForOfflineUse(request, response) {
+    if (!("caches" in window)) return;
+
+    try {
+        const cache = await caches.open(articleCacheName);
+        await cache.put(request, response.clone());
+
+        const keys = await cache.keys();
+        const excess = keys.length - maxCachedArticleResponses;
+        if (excess > 0) {
+            await Promise.all(keys.slice(0, excess).map(function (key) {
+                return cache.delete(key);
+            }));
+        }
+    } catch (error) {
+        console.error("Could not cache articles for offline use:", error);
+    }
+}
+
+async function getCachedArticles(request) {
+    if (!("caches" in window)) return null;
+
+    try {
+        const cache = await caches.open(articleCacheName);
+        return await cache.match(request);
+    } catch (error) {
+        console.error("Could not read cached articles:", error);
+        return null;
     }
 }
 

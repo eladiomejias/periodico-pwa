@@ -11,6 +11,7 @@ Aplicación web progresiva (PWA) para consultar titulares de noticias desde una 
 - Catálogo de fuentes, funciones y excepciones de Currents centralizado en `sources.json`.
 - Aplicación instalable en dispositivos compatibles con PWA.
 - Preferencia de fuente favorita almacenada localmente.
+- Caché de la aplicación y de hasta 100 respuestas de noticias consultadas; primero hay que cargar las fuentes en línea. Las imágenes externas y Google Translate requieren internet.
 - Estados de contenido vacío y sin conexión representados con iconos centrados.
 - Tema claro u oscuro según la configuración del dispositivo.
 - Traducción de titulares y descripciones con Google Translate, selector adaptado al tema claro u oscuro y barra superior de traducción oculta.
