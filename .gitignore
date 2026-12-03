@@ -1,3 +1,6 @@
 .DS_Store
 /node_modules
 .env
+/config.local.js
+# Local Netlify folder
+.netlify

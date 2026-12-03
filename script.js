@@ -2,83 +2,15 @@ document.getElementById("toolbar_logo").onclick = function () {
     location.reload(true);
 };
 
-// to install axios run "npm i axios" or put it on script
-const options = {
-    token: process.env.TOKEN,
-    url: "https://www.marca.com",
-};
-
-const options2 = {
-    token: process.env.TOKEN,
-    url: "https://www.mundodeportivo.com"
-}
-
-// basic yesterDay date
-var todayDate = new Date().toLocaleDateString('en-CA');
-var yesterdayDate = new Date(new Date().setDate(new Date().getDate()-1)).toLocaleDateString('en-CA');
-
-const sources = {
-    us: {
-        "news.google.com": "News",
-        "cnn.com": "CNN",
-        "espn.com": "ESPN",
-        "sports-int": "Sports Int",
-        "nytimes.com": "New York Times",
-        "goal.com": "Goal USA",
-        "bbc.com": "BBC USA",
-        "theverge.com": "The Verge",
-        "cnet.com": "CNET",
-        "wired.com": "WIRED",      
-        "techcrunch.com": "TechCrunch",
-        "lifehacker.com": "Life Hacker",
-        "mashable.com": "Mashable",
-        "makeuseof.com": "Make Use Of",
-        "androidauthority.com": "Android Authority",
-        "gizmodo.com": "Gizmodo",
-        "reuters.com": "Reuters",
-        "businessinsider.com": "Business Insider",
-        "theguardian.com": "The Guardian",
-        "the-guardian-sports": "The Guardian Sports",
-        "uefa.com": "UEFA",
-        "sciencedaily.com": "Science Daily",
-        "medium.com": "Medium",
-        "opensource.com": "Open Source",
-        "sportbible.com": "Sport Bible",
-        "skysports.com": "Sky Sports",
-        "talksport.com": "Talk Sports",
-        "zdnet.com": "ZDNET",
-        "engadget.com": "Engadget",
-        "techradar.com": "Techradar",
-        "pcmag.com": "PCMag"
-    },
-    ve: {
-        "latest-news": "Latest News",
-        "la-patilla": "La Patilla",
-        "notitarde": "Notitarde",
-        "noticia-al-dia": "Noticia Al Dia"
-    },
-    es: {
-        "latest-news": "Ultimas noticias",
-        "as.com": "Diario AS",
-        "marca": "Diario Marca",
-        "mundo-deportivo": "Mundo Deportivo",
-        "xataka": "Xataka",
-        "elmundo.es": "El Mundo",
-        "sport.es": "Diario Sport",
-        "sports-int": "Deportes Int",
-        "efe.com": "EFE",
-        "lavanguardia.com": "La Vanguardia",
-        //"goal.com": "Goal España",
-        "20minutos.es": "20 Minutos"/*,
-        "businessinsider.es": "Business Insider"*/
-    }
-};
+let sources = {};
+let serverSourceEndpoints = {};
 
 let creator, current, animate;
 
 const element = {
     content: document.getElementById("content"),
     offline: document.getElementById("offline"),
+    empty: document.getElementById("empty"),
     toolbar: document.getElementById("toolbar"),
     blocker: document.getElementById("blocker"),
     drawer: document.getElementById("drawer"),
@@ -212,8 +144,8 @@ element.blocker.ontouchend = element.blocker.ontouchcancel = function (event) {
 };
 
 function renderSources(language) {
-    //const array = storage.get("excluded") ? JSON.parse(storage.get("excluded")) : [];
-    const array = [];
+    if (!sources[language]) return;
+    const excludedSources = getExcludedSources();
 
     while (element.drawer.lastChild.id !== "drawer_banner") {
         element.drawer.removeChild(element.drawer.lastChild);
@@ -234,21 +166,21 @@ function renderSources(language) {
         svg.appendChild(creator);
         item.appendChild(svg);
 
-        if (array.indexOf(key) >= 0) {
+        if (excludedSources.includes(key)) {
             svg.style.opacity = "0";
         }
 
         item.onclick = function () {
             if (!storage.available()) return;
-            let array = storage.get("excluded") ? JSON.parse(storage.get("excluded")) : [];
+            const excluded = getExcludedSources();
 
-            if (array.indexOf(key) < 0) {
-                array.push(key);
-                storage.set("excluded", JSON.stringify(array));
+            if (!excluded.includes(key)) {
+                excluded.push(key);
+                storage.set("excluded", JSON.stringify(excluded));
                 svg.style.opacity = "0";
             } else {
-                array.splice(array.indexOf(key), 1);
-                storage.set("excluded", JSON.stringify(array));
+                excluded.splice(excluded.indexOf(key), 1);
+                storage.set("excluded", JSON.stringify(excluded));
                 svg.style.opacity = "1";
             }
             renderTabs(language);
@@ -258,19 +190,33 @@ function renderSources(language) {
     renderTabs(language);
 }
 
+function getExcludedSources() {
+    const raw = storage.get("excluded");
+    if (!raw) return [];
+
+    try {
+        const excluded = JSON.parse(raw);
+        if (Array.isArray(excluded)) {
+            return excluded.filter((source) => typeof source === "string");
+        }
+        throw new Error("Excluded sources must be an array");
+    } catch (error) {
+        console.error("Could not read excluded sources:", error);
+        return [];
+    }
+}
+
 function renderTabs(language) {
-    const array = storage.get("excluded") ? JSON.parse(storage.get("excluded")) : [];
+    const excludedSources = getExcludedSources();
 
     while (element.toolbar_tabs.firstChild) {
         element.toolbar_tabs.removeChild(element.toolbar_tabs.firstChild);
     }
 
-    while (element.content.lastChild.id !== "offline") {
-        element.content.removeChild(element.content.lastChild);
-    }
+    clearArticleContent();
 
     Object.keys(sources[language]).forEach(function (key) {
-        if (array.indexOf(key) > -1) return;
+        if (excludedSources.includes(key)) return;
         creator = document.createElement("span");
         creator.id = key;
         creator.innerText = sources[language][key];
@@ -282,292 +228,181 @@ function renderTabs(language) {
     element.toolbar_tabs.appendChild(creator);
 
     const favorite = document.getElementById(storage.get("favorite"));
+    const firstTab = element.toolbar_tabs.querySelector("span");
     animate = false;
 
-    if (favorite) {
-        favorite.click();
-    } else {
-        element.toolbar_tabs.firstChild.click();
-    }
-}
-
-var isPaused = false;
-
-
-function requestArticles(source) {
-    addLoader();
-    //var todayDate = new Date().toLocaleDateString('en-CA');
-
-    while (element.content.lastChild.id !== "offline") {
-        element.content.removeChild(element.content.lastChild);
-    }
-
-    element.offline.classList.remove("active");
-    element.content.classList.remove("active");
-
-    if (!navigator.onLine) {
-        const cache = JSON.parse(storage.get(source));
-        if (cache) combineArticles(source, cache.latest, cache.top, cache.popular);
-        element.offline.classList.add("active");
-        element.content.classList.add("active");
+    if (!firstTab) {
+        showEmptyState();
         disableLoader();
         return;
     }
 
-    let latest, top, popular;
- 
-    const country = window.localStorage.getItem('country').toUpperCase();
-    const countryLow = window.localStorage.getItem('country').toLowerCase();
-
-    console.log(countryLow);
-    console.log(typeof(countryLow));
-
-    const request1 = new XMLHttpRequest();
-    const request2 = new XMLHttpRequest();
-
-    request1.open("GET", "https://api.currentsapi.services/v1/latest-news?apiKey=" + process.env.API_KEY + "&domain=" + source, true);
-
-    // filtering by code
-    if(countryLow == "es" && source != "sports-int" && source != "marca" && source != "mundo-deportivo" && source != "latest-news" && source != "xataka"){
-        request1.open("GET", "https://api.currentsapi.services/v1/search?apiKey=" + process.env.API_KEY + "&country=" + country +"&domain=" + source, true);   
-    }else if(countryLow == "us" && source == "sports-int"){
-        request1.open("GET", "https://api.currentsapi.services/v1/search?apiKey=" + process.env.API_KEY + "&category=sports&domain_not=tmz.com,stltoday.com", true)
-    }else if(countryLow == "es" && source == "sports-int"){
-        request1.open("GET", "    https://api.currentsapi.services/v1/search?apiKey=" + process.env.API_KEY + "&country=es&category=sports&domain_not=levante-emv.com,juventudrebelde.cu", true);
-    }else if(countryLow == "ve" && source == "la-patilla"){
-        console.log("VE!");
-        request1.open("GET", "https://api.currentsapi.services/v1/search?apiKey=" + process.env.API_KEY + "&country=ve&domain=lapatilla.com", true);
-    }else if(countryLow == "ve" && source == "latest-news"){
-        request1.open("GET", "https://api.currentsapi.services/v1/latest-news?apiKey=" + process.env.API_KEY + "&country=ve&language=es", true);
-    }else if(countryLow == "es" && source == "latest-news"){
-        request1.open("GET", "https://api.currentsapi.services/v1/latest-news?apiKey=" + process.env.API_KEY + "&country=es&language=es", true);
-    }else if(countryLow == "es" && source == "marca"){
-        //console.log("Mundo Deportivo");
-        getMarca();
-    }else if(countryLow == "ve" && source == "notitarde"){
-        request1.open("GET", "https://api.currentsapi.services/v1/search?apiKey=" + process.env.API_KEY + "&country=ve&domain=notitarde.com", true);
-    }else if(countryLow == "ve" && source == "noticia-al-dia"){
-        request1.open("GET", "https://api.currentsapi.services/v1/search?apiKey=" + process.env.API_KEY + "&country=ve&domain=noticialdia.com", true);
-    }else if(countryLow == "es" && source == "xataka"){
-        request1.open("GET", "https://api.currentsapi.services/v1/search?apiKey=" + process.env.API_KEY + "&language=es&country=es&category=technology,mobile,gadgets,science,programming,entertainment,game&start_date=" + yesterdayDate, true);
-    }else if(countryLow == "es" && source == "latest-news"){
-        request1.open("GET", "https://api.currentsapi.services/v1/latest-news?apiKey=" + process.env.API_KEY + "&country=es&language=es", true);
-    }else if(countryLow == "us" && source =="the-guardian-sports"){
-        request1.open("GET", "https://api.currentsapi.services/v1/search?apiKey=" + process.env.API_KEY + "&domain=theguardian.com&category=sports", true);
-    }else{
-        console.log("OTHER!");
-        request1.open("GET", "https://api.currentsapi.services/v1/latest-news?apiKey=" + process.env.API_KEY + "&domain=" + source, true);
+    if (favorite) {
+        favorite.click();
+    } else {
+        firstTab.click();
     }
-
-
-    request1.onload = function () {
-        latest = (request1.status === 200) ? JSON.parse(request1.response).news : true;
-        console.log(JSON.parse(request1.response));
-        combineArticles(source, latest, top, popular);
-        disableLoader();
-    }
-
-    /*
-
-    request2.onload = function () {
-        news = (request2.status === 200) ? request2.response.news : true;
-        combineArticles(source, latest, news, popular);
-    }
-
-    */
-    
-    request1.send();
-    //request2.send();
-    //request3.send();
 }
 
-// get marca
-function getMarca(){
-    axios.post("https://api.scraperbox.com/scrape", options).then(response => {
-        const file = response.data // provide file location
-        //const file2 = JSON.parse(file.toString('ISO-8859-1'));
-        var doc = new DOMParser().parseFromString(file, "text/html");
-        var arrayElements = Array.prototype.slice.call(doc.getElementsByClassName('mod-futbol'))
-        var news = [];
-        console.log(arrayElements);
-        for(var i = 0; i<arrayElements.length; i++){
-            var jsonData = {};
-            // console.log(arrayElements[i]);
-            // var json = arrayElements[i].getElementsByClassName("mod-title")[0].innerText;
-            var json = arrayElements[i].getElementsByClassName("image-item")[0];
-            //var demoData = arrayElements[i].getElementsByClassName("mod-header")[0];
-            //console.log(demoData);
-            // get title on marca
-            //var demoData2 = demoData.getElementsByClassName("mod-title")[0];
-            //var demoData3 = demoData2.getElementsByTagName("a")[0].innerText;
-            var title = json.getElementsByTagName("img")[0].alt;
-            console.log(typeof(title));
-            // get image url on marca
-            var url = json.href;
-            // image
-            var image = json.getElementsByTagName("img")[0].src;
-            // check if image is lost
-            if(image.toString() == "https://e00-marca.uecdn.es/assets/v21/img/lazyload/imgP.gif"){
-                image = ""
-            }
-            // author
-            var author = "Marca"
-            // no description
-            var description = "";
-            // fill up the json data
-            jsonData = {
-                title: title,
-                image: image,
-                description: description,
-                url: url,
-                author: author
-            }
-            // push news on array
-            news.push(jsonData);
-    }
-
-    // print and load the finish response
-    var finishResponse = {
-        status: "ok",
-        news: news
-    }
-
-    // console.log(finishResponse);
-    latest = finishResponse.news;
-    // console.log(typeof(latest));
-    // combine articles
-    combineArticles("marca", latest);
-    console.log(latest);
-
-    }).catch(error => {
-        console.log(error);
-    });
-}
-
-
-// get MundoDeportivo
-function getMundoDeportivo(){
-    axios.post("https://api.scraperbox.com/scrape", options2, {
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
-        }}).then(response => {
-        const file = response.data // get response data location
-        var doc = new DOMParser().parseFromString(file, "text/html"); // parse
-        var arrayElements =  Array.prototype.slice.call(doc.getElementsByClassName('breakingnews')).childNodes;
-        //var arrayElements = Array.prototype.slice.call(doc.getElementsByClassName('structure-global'));
-        var news = [];
-        console.log(arrayElements);
-        for(var i = 0; i<arrayElements.length; i++){
-            var jsonData = {};
-            // console.log(arrayElements[i]);
-            // var json = arrayElements[i].getElementsByClassName("mod-title")[0].innerText;
-            var titleStory = arrayElements[i].getElementsByClassName("story-header-title")[0];
-            var title = titleStory.getElementsByTagName("a")[0].title;
-            var url = titleStory.getElementsByTagName("a")[0].href;
-            // image
-            var figure = arrayElements[i].getElementsByClassName("story-figure")[0];
-            var image = json.getElementsByTagName("img")[0].src;
-            // check if image is lost
-            if(image.toString() == "https://e00-marca.uecdn.es/assets/v21/img/lazyload/imgP.gif"){
-                image = ""
-            }
-            // author
-            var author = "Mundo Deportivo"
-            // no description
-            var description = "";
-            // fill up the json data
-            jsonData = {
-                title: title,
-                image: image,
-                description: description,
-                url: url,
-                author: author
-            }
-            // push news on array
-            news.push(jsonData);
-    }
-
-    // print and load the finish response
-    var finishResponse = {
-        status: "ok",
-        news: news
-    }
-
-    // console.log(finishResponse);
-    latest = finishResponse.news;
-    // console.log(typeof(latest));
-    // combine articles
-    combineArticles("mundo-deportivo", latest);
-    console.log(latest);
-
-    }).catch(error => {
-        console.log(error);
-    });
-}
-
-
-function combineArticles(source, latest, news, popular) {
-
-    if (!latest) return;
-
-    while (element.content.lastChild.id !== "offline") {
+function clearArticleContent() {
+    while (element.content.lastChild !== element.offline) {
         element.content.removeChild(element.content.lastChild);
     }
 
-    storage.set(source, JSON.stringify({
-        latest: latest
-       // ,
-       // top: top,
-       // popular: popular,
-    }));
+    element.empty.classList.remove("active");
+    element.offline.classList.remove("active");
+    element.content.classList.remove("active");
+}
 
-    /*
+function requestArticles(source) {
+    addLoader();
+    clearArticleContent();
 
-    if (top !== true) {
-        creator = document.createElement("div");
-        creator.className = "title";
-        creator.innerText = "Top articles";
-        element.content.appendChild(creator);
+    const countryLow = storage.get("country") || "us";
+    document.documentElement.lang = countryLow === "us" ? "en" : "es";
+    if (!navigator.onLine) {
+        showOfflineState();
+        disableLoader();
+        return;
+    }
 
-        for (let counter = 0; counter < top.length; counter++) {
-            renderArticle(top[counter], counter + 1 === top.length);
+    if (!sources[countryLow] || !Object.prototype.hasOwnProperty.call(sources[countryLow], source)) {
+        handleArticleLoadError(source, new Error("Source is not configured for " + countryLow));
+        disableLoader();
+        return;
+    }
+
+    if (serverSourceEndpoints[source]) {
+        getServerArticles(source, serverSourceEndpoints[source]);
+        return;
+    }
+
+    getServerArticles(source, "currents", { source, country: countryLow });
+}
+
+function showEmptyState() {
+    clearArticleContent();
+    element.empty.classList.add("active");
+    element.content.classList.add("active");
+}
+
+function showOfflineState() {
+    clearArticleContent();
+    element.offline.classList.add("active");
+    element.content.classList.add("active");
+}
+
+function handleArticleLoadError(source, error) {
+    console.error("Could not load articles for " + source + ":", error);
+    showOfflineState();
+}
+
+async function getServerArticles(source, endpoint, queryParams) {
+    try {
+        const query = queryParams ? "?" + new URLSearchParams(queryParams).toString() : "";
+        const response = await fetch("/.netlify/functions/" + endpoint + query);
+        if (!response.ok) {
+            throw new Error(endpoint + " function returned HTTP " + response.status);
+        }
+
+        const result = await response.json();
+        if (!Array.isArray(result.news)) {
+            throw new Error(endpoint + " function returned an invalid response");
+        }
+
+        combineArticles(result.news);
+    } catch (error) {
+        handleArticleLoadError(source, error);
+    } finally {
+        disableLoader();
+    }
+}
+
+function validateSourceCatalog(catalog) {
+    const requiredCountries = ["us", "es", "ve"];
+    if (!catalog || typeof catalog !== "object" || !catalog.countries
+        || !catalog.serverlessFunctions || !catalog.currentsOverrides) {
+        throw new Error("Source catalog is missing required sections");
+    }
+
+    const sourceIds = new Set();
+    for (const country of requiredCountries) {
+        const countrySources = catalog.countries[country];
+        if (!countrySources || typeof countrySources !== "object" || Array.isArray(countrySources)) {
+            throw new Error("Source catalog has no valid " + country + " sources");
+        }
+
+        for (const [source, label] of Object.entries(countrySources)) {
+            if (!source || typeof label !== "string" || !label.trim()) {
+                throw new Error("Source catalog contains an invalid source in " + country);
+            }
+            sourceIds.add(source);
         }
     }
 
-    if (popular !== true) {
-        creator = document.createElement("div");
-        creator.className = "title";
-        creator.innerText = "Popular articles";
-        element.content.appendChild(creator);
-
-        for (let counter = 0; counter < popular.length; counter++) {
-            renderArticle(popular[counter], counter + 1 === popular.length);
-        }
-    }
-    
-    */
-
-    if (latest !== true) {
-        creator = document.createElement("div");
-        creator.className = "title";
-        creator.innerText = "Latest headlines";
-        element.content.appendChild(creator);
-
-        for (let counter = 0; counter < latest.length; counter++) {
-            renderArticle(latest[counter], counter + 1 === latest.length);
+    for (const [source, endpoint] of Object.entries(catalog.serverlessFunctions)) {
+        if (!sourceIds.has(source) || typeof endpoint !== "string" || !endpoint.trim()) {
+            throw new Error("Source catalog contains an invalid serverless mapping for " + source);
         }
     }
 
-    /*if (news !== true) {
-        creator = document.createElement("div");
-        creator.className = "title";
-        creator.innerText = "News";
-        element.content.appendChild(creator);
-
-        for (let counter = 0; counter < news.length; counter++) {
-            renderArticle(news[counter], counter + 1 === news.length);
+    for (const [source, countryConfigs] of Object.entries(catalog.currentsOverrides)) {
+        if (!sourceIds.has(source) || !countryConfigs || typeof countryConfigs !== "object") {
+            throw new Error("Source catalog contains an invalid Currents override for " + source);
         }
-    }*/
+        for (const [country, config] of Object.entries(countryConfigs)) {
+            if (!requiredCountries.includes(country) || !config || typeof config.endpoint !== "string"
+                || !config.params || typeof config.params !== "object" || Array.isArray(config.params)) {
+                throw new Error("Source catalog contains an invalid Currents query for " + source);
+            }
+        }
+    }
+}
+
+async function loadSourceCatalog() {
+    try {
+        const response = await fetch("/sources.json");
+        if (!response.ok) {
+            throw new Error("Source catalog returned HTTP " + response.status);
+        }
+
+        const catalog = await response.json();
+        validateSourceCatalog(catalog);
+        sources = catalog.countries;
+        serverSourceEndpoints = catalog.serverlessFunctions;
+        const savedCountry = storage.get("country");
+        const country = Object.prototype.hasOwnProperty.call(sources, savedCountry) ? savedCountry : "us";
+        storage.set("country", country);
+        document.getElementById("drawer_" + country).click();
+    } catch (error) {
+        console.error("Could not load source catalog:", error);
+        showOfflineState();
+        disableLoader();
+    }
+}
+
+
+function combineArticles(latest) {
+    if (!Array.isArray(latest)) {
+        showOfflineState();
+        return;
+    }
+
+    if (latest.length === 0) {
+        showEmptyState();
+        return;
+    }
+
+    clearArticleContent();
+
+    creator = document.createElement("div");
+    creator.className = "title";
+    creator.innerText = "Latest headlines";
+    element.content.appendChild(creator);
+
+    for (let counter = 0; counter < latest.length; counter++) {
+        renderArticle(latest[counter], counter + 1 === latest.length);
+    }
 
     element.content.classList.add("active");
 }
@@ -576,6 +411,8 @@ function combineArticles(source, latest, news, popular) {
 function renderArticle(article, last) {
     const item = document.createElement("div");
     item.className = "article";
+    item.lang = storage.get("country") === "us" ? "en" : "es";
+    item.setAttribute("translate", "yes");
     element.content.appendChild(item);
 
     item.onclick = function () {
@@ -589,8 +426,14 @@ function renderArticle(article, last) {
         creator.onload = function () {
             this.style.opacity = "1";
         };
+        let usingOriginalImage = false;
         creator.onerror = function () {
-            this.style.display = "none";
+            if (!usingOriginalImage) {
+                usingOriginalImage = true;
+                this.src = article.image;
+            } else {
+                this.style.display = "none";
+            }
         };
         creator.src = "https://images.weserv.nl/?url=" + article.image.replace("https://", "").replace("http://", "") + "&w=400&h=200&t=squaredown";
         item.appendChild(creator);
@@ -598,13 +441,19 @@ function renderArticle(article, last) {
 
     creator = document.createElement("div");
     creator.className = "article_headline";
+    creator.lang = item.lang;
+    creator.setAttribute("translate", "yes");
     creator.innerText = article.title;
     item.appendChild(creator);
 
-    creator = document.createElement("div");
-    creator.className = "article_description";
-    creator.innerText = article.description || "Description not available.";
-    item.appendChild(creator);
+    if (typeof article.description === "string" && article.description.trim()) {
+        creator = document.createElement("div");
+        creator.className = "article_description";
+        creator.lang = item.lang;
+        creator.setAttribute("translate", "yes");
+        creator.innerText = article.description;
+        item.appendChild(creator);
+    }
 
     const link = document.createElement("a");
     link.href = article.url;
@@ -707,10 +556,6 @@ document.getElementById("toolbar_favorite").onclick = function () {
     storage.set("favorite", current.id);
 };
 
-document.getElementById("offline_action").onclick = function () {
-    current.click();
-};
-
 document.getElementById("drawer_us").onclick = function () {
     storage.set("country", "us");
     document.getElementById("drawer_us").className = "active";
@@ -746,14 +591,13 @@ const theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "#1818
 document.querySelector("meta[name=theme-color]").setAttribute("content", theme);
 */
 
-// default country setup when loading first time
-if (storage.get("country")) {
-    document.getElementById("drawer_" + storage.get("country")).click();
-} else {
-    document.getElementById("drawer_us").click();
-    storage.set("country", "us");
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/worker.js").catch(function (error) {
+        console.error("Could not register service worker:", error);
+    });
 }
 
+loadSourceCatalog();
 
 /*
 (function (i, s, o, g, r, a, m) {
@@ -771,9 +615,6 @@ ga("create", "UA-93476232-1", "auto");
 ga("set", "anonymizeIp", true);
 ga("send", "pageview");
 
-if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/worker.js");
-}
 */
 
 function disableLoader(){

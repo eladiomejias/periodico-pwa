@@ -1,0 +1,120 @@
+{
+  "countries": {
+    "us": {
+      "news.google.com": "Google News",
+      "cnn.com": "CNN",
+      "espn.com": "ESPN",
+      "sports-int": "Sports International",
+      "nytimes.com": "New York Times",
+      "goal.com": "Goal USA",
+      "bbc.com": "BBC USA",
+      "theverge.com": "The Verge",
+      "cnet.com": "CNET",
+      "wired.com": "WIRED",
+      "techcrunch.com": "TechCrunch",
+      "lifehacker.com": "Life Hacker",
+      "mashable.com": "Mashable",
+      "androidauthority.com": "Android Authority",
+      "gizmodo.com": "Gizmodo",
+      "businessinsider.com": "Business Insider",
+      "theguardian.com": "The Guardian",
+      "the-guardian-sports": "The Guardian Sports",
+      "uefa.com": "UEFA",
+      "sciencedaily.com": "Science Daily",
+      "medium.com": "Medium",
+      "opensource.com": "Open Source",
+      "sportbible.com": "Sport Bible",
+      "skysports.com": "Sky Sports",
+      "talksport.com": "Talk Sports",
+      "zdnet.com": "ZDNET",
+      "engadget.com": "Engadget",
+      "techradar.com": "Techradar",
+      "pcmag.com": "PCMag"
+    },
+    "ve": {
+      "la-patilla": "La Patilla",
+      "noticia-al-dia": "Noticia Al Dia",
+      "latest-news": "Ultimas noticias"
+    },
+    "es": {
+      "marca": "Diario Marca",
+      "as.com": "Diario AS",
+      "mundo-deportivo": "Mundo Deportivo",
+      "xataka": "Xataka",
+      "wired-ai": "WIRED IA",
+      "elmundo.es": "El Mundo",
+      "efe.com": "EFE",
+      "lavanguardia.com": "La Vanguardia",
+      "20minutos.es": "20 Minutos"
+    }
+  },
+  "serverlessFunctions": {
+    "news.google.com": "google-news",
+    "espn.com": "espn",
+    "nytimes.com": "new-york-times",
+    "bbc.com": "bbc",
+    "theverge.com": "the-verge",
+    "cnet.com": "cnet",
+    "wired.com": "wired",
+    "lifehacker.com": "lifehacker",
+    "mashable.com": "mashable",
+    "androidauthority.com": "android-authority",
+    "businessinsider.com": "business-insider",
+    "sciencedaily.com": "science-daily",
+    "opensource.com": "open-source",
+    "sportbible.com": "sport-bible",
+    "talksport.com": "talk-sport",
+    "the-guardian-sports": "the-guardian-sports",
+    "noticia-al-dia": "noticia-al-dia",
+    "marca": "marca",
+    "mundo-deportivo": "mundo-deportivo",
+    "as.com": "diario-as",
+    "xataka": "xataka",
+    "lavanguardia.com": "lavanguardia",
+    "efe.com": "efe",
+    "la-patilla": "la-patilla",
+    "elmundo.es": "el-mundo",
+    "20minutos.es": "veinte-minutos",
+    "wired-ai": "wired-es-ai",
+    "skysports.com": "sky-sports",
+    "zdnet.com": "zdnet",
+    "techradar.com": "techradar",
+    "theguardian.com": "the-guardian",
+    "uefa.com": "uefa"
+  },
+  "currentsOverrides": {
+    "sports-int": {
+      "us": {
+        "endpoint": "search",
+        "params": {
+          "category": "sports",
+          "domain_not": "tmz.com,stltoday.com"
+        }
+      },
+      "es": {
+        "endpoint": "search",
+        "params": {
+          "country": "es",
+          "category": "sports",
+          "domain_not": "levante-emv.com,juventudrebelde.cu"
+        }
+      }
+    },
+    "latest-news": {
+      "ve": {
+        "endpoint": "latest-news",
+        "params": {
+          "country": "ve",
+          "language": "es"
+        }
+      },
+      "es": {
+        "endpoint": "latest-news",
+        "params": {
+          "country": "es",
+          "language": "es"
+        }
+      }
+    }
+  }
+}

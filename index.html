@@ -34,19 +34,21 @@
     <!--<link rel="canonical" href="https://headline.mariusclaret.com/">-->
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:400,500,700,900&display=swap">
-    <script src="https://unpkg.com/axios@0.18.1/dist/axios.js"></script>
     <script src="/script.js" defer></script>
 </head>
 
 <body>
     <div id="content">
-        <div id="offline">
-            <svg id="offline_icon" viewBox="0 0 24 24">
+        <div id="empty" class="content-state" role="img" aria-label="No hay noticias disponibles">
+            <svg class="content-state-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 3H4.99c-1.1 0-1.98.9-1.98 2L3 19c0 1.1.89 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5v-6h4.5l1.5 2h2l1.5-2H19v6z" />
+            </svg>
+        </div>
+        <div id="offline" class="content-state" role="img" aria-label="Sin conexión">
+            <svg id="offline_icon" class="content-state-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                     d="M24 15a4.98 4.98 0 00-4.65-4.96 7.49 7.49 0 00-11-5.07l1.49 1.49a5.5 5.5 0 017.66 5.04v.5H19a3 3 0 011.79 5.4l1.41 1.41A4.97 4.97 0 0024 15zM3.71 4.56a1 1 0 000 1.41l2.06 2.06h-.42a5.99 5.99 0 00-5.29 6.79A6.14 6.14 0 006.22 20h11.51l1.29 1.29a1 1 0 101.41-1.41L5.12 4.56a1 1 0 00-1.41 0zM6 18a4 4 0 110-8h1.73l8 8H6z" />
             </svg>
-            <div id="offline_text">Estás desconectado</div>
-            <button id="offline_action">Actualizar</button>
         </div>
     </div>
 
@@ -95,9 +97,10 @@
             <div id="drawer_ve">VE</div>
             <div id="drawer_title">El periódico V1</div>
             <div id="drawer_subtitle">
-                Powered by Currents API.
+                Fuentes RSS y Currents API.
             </div>
             <div class="google-wrapper">
+                <div class="translate-label">Traducir contenido</div>
                 <div id="google_translate_element"></div>
             </div>
         </div>
@@ -113,7 +116,7 @@
     <script type="text/javascript"> 
         function googleTranslateElementInit() { 
             new google.translate.TranslateElement(
-                {pageLanguage: 'en'}, 
+                {},
                 'google_translate_element'
             ); 
         }
