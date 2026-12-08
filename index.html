@@ -8,6 +8,7 @@
     <meta http-equiv="content-type" content="text/html; charset=utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
     <meta name="theme-color" content="#FFFFFF">
+    <meta name="theme-color" content="#181818" media="(prefers-color-scheme: dark)">
     <meta name="robots" content="all">
     <meta name="description"
         content="Enunciados de tus noticias favoritas en una sola aplicación">
@@ -41,7 +42,7 @@
     <div id="content">
         <div id="empty" class="content-state" role="img" aria-label="No hay noticias disponibles">
             <svg class="content-state-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M19 3H4.99c-1.1 0-1.98.9-1.98 2L3 19c0 1.1.89 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5v-6h4.5l1.5 2h2l1.5-2H19v6z" />
+                <path d="M20 3H4c-1.1 0-2 .9-2 2v3c0 .55.45 1 1 1v10c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V9c.55 0 1-.45 1-1V5c0-1.1-.9-2-2-2zM4 5h16v2H4V5zm14 14H6V9h12v10zm-4-7H8v2h6v-2z" />
             </svg>
         </div>
         <div id="offline" class="content-state" role="img" aria-label="Sin conexión">
@@ -71,6 +72,13 @@
                 d="M19.65 9.04l-4.84-.42-1.89-4.45a1 1 0 00-1.84 0L9.19 8.63l-4.83.41a1 1 0 00-.57 1.75l3.67 3.18-1.1 4.72a1 1 0 001.49 1.08l4.15-2.5 4.15 2.51a1 1 0 001.49-1.08l-1.1-4.73 3.67-3.18c.67-.58.32-1.68-.56-1.75zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z" />
         </svg>
 
+        <button id="toolbar_theme" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path id="toolbar_theme_icon"
+                    d="M12 2a9.9 9.9 0 00-1 .05 10 10 0 1010.95 10.95A9 9 0 0112 2z" />
+            </svg>
+        </button>
+
         <svg id="toolbar_left" viewBox="0 0 24 24">
             <path
                 d="M14.71 6.71a1 1 0 00-1.41 0L8.71 11.3a1 1 0 000 1.41l4.59 4.59a1 1 0 101.41-1.41L10.83 12l3.88-3.88a1 1 0 000-1.41z" />
@@ -92,10 +100,10 @@
 
     <div id="drawer" class="notranslate">
         <div id="drawer_banner">
-            <div id="drawer_us">USA</div>
+            <div id="drawer_us">US</div>
             <div id="drawer_es">ES</div>
             <div id="drawer_ve">VE</div>
-            <div id="drawer_title">El periódico V2</div>
+            <div id="drawer_title">El periódico V3</div>
             <div id="drawer_subtitle">
                 Fuentes RSS y Currents API.
             </div>

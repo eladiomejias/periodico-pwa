@@ -32,6 +32,9 @@
       "pcmag.com": "PCMag"
     },
     "ve": {
+      "elnacional": "El Nacional",
+      "elpitazo": "El Pitazo",
+      "eldiario": "El Diario",
       "la-patilla": "La Patilla",
       "noticia-al-dia": "Noticia Al Dia",
       "latest-news": "Ultimas noticias"
@@ -46,6 +49,74 @@
       "efe.com": "EFE",
       "lavanguardia.com": "La Vanguardia",
       "20minutos.es": "20 Minutos"
+    }
+  },
+  "sourceCategories": {
+    "us": {
+      "general": [
+        "news.google.com",
+        "cnn.com",
+        "nytimes.com",
+        "bbc.com",
+        "businessinsider.com",
+        "theguardian.com",
+        "sciencedaily.com",
+        "medium.com"
+      ],
+      "sports": [
+        "espn.com",
+        "sports-int",
+        "goal.com",
+        "the-guardian-sports",
+        "uefa.com",
+        "sportbible.com",
+        "skysports.com",
+        "talksport.com"
+      ],
+      "tech": [
+        "theverge.com",
+        "cnet.com",
+        "wired.com",
+        "techcrunch.com",
+        "lifehacker.com",
+        "mashable.com",
+        "androidauthority.com",
+        "gizmodo.com",
+        "opensource.com",
+        "zdnet.com",
+        "engadget.com",
+        "techradar.com",
+        "pcmag.com"
+      ]
+    },
+    "ve": {
+      "general": [
+        "elnacional",
+        "elpitazo",
+        "eldiario",
+        "la-patilla",
+        "noticia-al-dia",
+        "latest-news"
+      ],
+      "sports": [],
+      "tech": []
+    },
+    "es": {
+      "general": [
+        "elmundo.es",
+        "efe.com",
+        "lavanguardia.com",
+        "20minutos.es"
+      ],
+      "sports": [
+        "marca",
+        "as.com",
+        "mundo-deportivo"
+      ],
+      "tech": [
+        "xataka",
+        "wired-ai"
+      ]
     }
   },
   "serverlessFunctions": {
@@ -65,6 +136,9 @@
     "sportbible.com": "sport-bible",
     "talksport.com": "talk-sport",
     "the-guardian-sports": "the-guardian-sports",
+    "elnacional": "elnacional",
+    "elpitazo": "elpitazo",
+    "eldiario": "eldiario",
     "noticia-al-dia": "noticia-al-dia",
     "marca": "marca",
     "mundo-deportivo": "mundo-deportivo",

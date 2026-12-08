@@ -28,6 +28,25 @@ test("source routing only references sources in the catalog", () => {
     }
 });
 
+test("every source belongs to exactly one valid category for its country", () => {
+    for (const [country, sources] of Object.entries(catalog.countries)) {
+        const categories = catalog.sourceCategories[country];
+        assert.ok(categories, "Missing categories for " + country);
+
+        const categorizedSources = Object.values(categories).flat();
+        assert.equal(
+            new Set(categorizedSources).size,
+            categorizedSources.length,
+            "A source is assigned to multiple categories in " + country
+        );
+        assert.deepEqual(
+            new Set(categorizedSources),
+            new Set(Object.keys(sources)),
+            "Every source must belong to one category in " + country
+        );
+    }
+});
+
 test("every serverless source points to an existing Netlify function", () => {
     for (const endpoint of Object.values(catalog.serverlessFunctions)) {
         const functionPath = path.join(__dirname, "..", "netlify", "functions", endpoint + ".js");
@@ -40,7 +59,8 @@ test("verified RSS publishers route through Netlify instead of Currents", () => 
         "news.google.com", "espn.com", "nytimes.com", "bbc.com", "theverge.com",
         "cnet.com", "wired.com", "lifehacker.com", "mashable.com", "androidauthority.com",
         "businessinsider.com", "sciencedaily.com", "opensource.com", "sportbible.com",
-        "talksport.com", "the-guardian-sports", "noticia-al-dia"
+        "talksport.com", "the-guardian-sports", "noticia-al-dia",
+        "elnacional", "elpitazo", "eldiario"
     ];
 
     for (const source of rssSources) {
@@ -52,7 +72,7 @@ test("verified RSS publishers route through Netlify instead of Currents", () => 
 test("requested publishers are present in their country source lists", () => {
     const expectedSources = {
         us: ["skysports.com", "zdnet.com", "techradar.com", "engadget.com", "pcmag.com", "theguardian.com", "uefa.com"],
-        ve: ["la-patilla", "notitarde"],
+        ve: ["la-patilla", "notitarde", "elnacional", "elpitazo", "eldiario"],
         es: ["elmundo.es", "20minutos.es", "wired-ai"]
     };
 

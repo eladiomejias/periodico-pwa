@@ -3,9 +3,16 @@ document.getElementById("toolbar_logo").onclick = function () {
 };
 
 let sources = {};
+let sourceCategories = {};
 let serverSourceEndpoints = {};
 const articleCacheName = "elperiodico-articles-v1";
 const maxCachedArticleResponses = 100;
+const categoryLabels = {
+    general: "General",
+    sports: "Deportes",
+    tech: "Tecnología"
+};
+let activeCategory = "general";
 
 let creator, current, animate;
 
@@ -41,26 +48,61 @@ const storage = {
     }
 };
 
-let interval;
+const themeToggle = document.getElementById("toolbar_theme");
+const themeIcon = document.getElementById("toolbar_theme_icon");
+const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
+const moonIcon = "M12 2a9.9 9.9 0 00-1 .05 10 10 0 1010.95 10.95A9 9 0 0112 2z";
+const sunIcon = "M12 8a4 4 0 100 8 4 4 0 000-8zm0-6a1 1 0 011 1v2a1 1 0 11-2 0V3a1 1 0 011-1zm0 16a1 1 0 011 1v2a1 1 0 11-2 0v-2a1 1 0 011-1zM4.22 4.22a1 1 0 011.42 0l1.41 1.41a1 1 0 01-1.42 1.42L4.22 5.64a1 1 0 010-1.42zm12.73 12.73a1 1 0 011.42 0l1.41 1.41a1 1 0 01-1.42 1.42l-1.41-1.41a1 1 0 010-1.42zM2 12a1 1 0 011-1h2a1 1 0 110 2H3a1 1 0 01-1-1zm16 0a1 1 0 011-1h2a1 1 0 110 2h-2a1 1 0 01-1-1zM4.22 19.78a1 1 0 010-1.42l1.41-1.41a1 1 0 011.42 1.42l-1.41 1.41a1 1 0 01-1.42 0zm12.73-12.73a1 1 0 010-1.42l1.41-1.41a1 1 0 011.42 1.42l-1.41 1.41a1 1 0 01-1.42 0z";
+
+function updateThemeControl(isDark) {
+    const nextTheme = isDark ? "light" : "dark";
+    const label = "Switch to " + nextTheme + " theme";
+    themeIcon.setAttribute("d", isDark ? sunIcon : moonIcon);
+    themeToggle.setAttribute("aria-label", label);
+    themeToggle.title = label;
+    document.querySelectorAll("meta[name=theme-color]").forEach(function (meta) {
+        meta.setAttribute("content", isDark ? "#181818" : "#FFFFFF");
+    });
+}
+
+const savedTheme = storage.get("theme");
+if (savedTheme === "light" || savedTheme === "dark") {
+    document.documentElement.setAttribute("data-theme", savedTheme);
+} else {
+    document.documentElement.removeAttribute("data-theme");
+}
+updateThemeControl(savedTheme ? savedTheme === "dark" : colorScheme.matches);
+
+themeToggle.onclick = function () {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark"
+        || (!document.documentElement.hasAttribute("data-theme") && colorScheme.matches);
+    const nextTheme = isDark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", nextTheme);
+    storage.set("theme", nextTheme);
+    updateThemeControl(nextTheme === "dark");
+};
+
+colorScheme.addEventListener("change", function (event) {
+    if (storage.get("theme") !== "light" && storage.get("theme") !== "dark") {
+        updateThemeControl(event.matches);
+    }
+});
+
 const left = document.getElementById("toolbar_left");
 const right = document.getElementById("toolbar_right");
 
-left.onpointerdown = function () {
-    element.toolbar_tabs.scrollLeft -= 8;
-    interval = setInterval(function () {
-        element.toolbar_tabs.scrollLeft -= 8;
-    }, 8);
+left.onclick = function () {
+    element.toolbar_tabs.scrollBy({
+        left: -element.toolbar_tabs.clientWidth * 0.75,
+        behavior: "smooth"
+    });
 };
 
-right.onpointerdown = function () {
-    element.toolbar_tabs.scrollLeft += 8;
-    interval = setInterval(function () {
-        element.toolbar_tabs.scrollLeft += 8;
-    }, 8);
-};
-
-left.onpointerup = left.onpointerleave = left.onpointercancel = right.onpointerup = right.onpointerleave = right.onpointercancel = function () {
-    clearInterval(interval);
+right.onclick = function () {
+    element.toolbar_tabs.scrollBy({
+        left: element.toolbar_tabs.clientWidth * 0.75,
+        behavior: "smooth"
+    });
 };
 
 element.content.ontouchstart = function (down) {
@@ -147,16 +189,69 @@ element.blocker.ontouchend = element.blocker.ontouchcancel = function (event) {
 
 function renderSources(language) {
     if (!sources[language]) return;
-    const excludedSources = getExcludedSources();
 
     while (element.drawer.lastChild.id !== "drawer_banner") {
         element.drawer.removeChild(element.drawer.lastChild);
     }
 
-    Object.keys(sources[language]).forEach(function (key) {
+    const categories = sourceCategories[language];
+    const savedCategory = storage.get("category-" + language);
+    const availableCategories = Object.keys(categories).filter((category) =>
+        categories[category].length > 0
+    );
+    activeCategory = availableCategories.includes(savedCategory)
+        ? savedCategory
+        : availableCategories[0];
+    storage.set("category-" + language, activeCategory);
+
+    const categoryWrapper = document.createElement("div");
+    categoryWrapper.className = "source_category_wrapper";
+    element.drawer.appendChild(categoryWrapper);
+
+    const categoryLabel = document.createElement("label");
+    categoryLabel.className = "source_category_label";
+    categoryLabel.htmlFor = "source_category";
+    categoryLabel.innerText = "Categoría";
+    categoryWrapper.appendChild(categoryLabel);
+
+    const categorySelect = document.createElement("select");
+    categorySelect.id = "source_category";
+    categorySelect.setAttribute("aria-label", "Categoría");
+    categoryWrapper.appendChild(categorySelect);
+
+    availableCategories.forEach(function (category) {
+        const option = document.createElement("option");
+        option.value = category;
+        option.innerText = categoryLabels[category];
+        categorySelect.appendChild(option);
+    });
+    categorySelect.value = activeCategory;
+    categorySelect.onchange = function () {
+        activeCategory = categorySelect.value;
+        storage.set("category-" + language, activeCategory);
+        renderSourceList(language, activeCategory);
+        renderTabs(language, activeCategory);
+    };
+
+    const sourceList = document.createElement("div");
+    sourceList.id = "drawer_sources";
+    element.drawer.appendChild(sourceList);
+    renderSourceList(language, activeCategory);
+    renderTabs(language, activeCategory);
+}
+
+function renderSourceList(language, category) {
+    const sourceList = document.getElementById("drawer_sources");
+    while (sourceList.firstChild) {
+        sourceList.removeChild(sourceList.firstChild);
+    }
+
+    const excludedSources = getExcludedSources();
+    const categorySources = new Set(sourceCategories[language][category]);
+    Object.keys(sources[language]).filter((key) => categorySources.has(key)).forEach(function (key) {
         const item = document.createElement("div");
         item.className = "source";
-        element.drawer.appendChild(item);
+        sourceList.appendChild(item);
 
         creator = document.createElement("span");
         creator.innerText = sources[language][key];
@@ -185,11 +280,9 @@ function renderSources(language) {
                 storage.set("excluded", JSON.stringify(excluded));
                 svg.style.opacity = "1";
             }
-            renderTabs(language);
+            renderTabs(language, category);
         };
     });
-
-    renderTabs(language);
 }
 
 function getExcludedSources() {
@@ -208,8 +301,9 @@ function getExcludedSources() {
     }
 }
 
-function renderTabs(language) {
+function renderTabs(language, category) {
     const excludedSources = getExcludedSources();
+    const categorySources = new Set(sourceCategories[language][category]);
 
     while (element.toolbar_tabs.firstChild) {
         element.toolbar_tabs.removeChild(element.toolbar_tabs.firstChild);
@@ -218,7 +312,7 @@ function renderTabs(language) {
     clearArticleContent();
 
     Object.keys(sources[language]).forEach(function (key) {
-        if (excludedSources.includes(key)) return;
+        if (!categorySources.has(key) || excludedSources.includes(key)) return;
         creator = document.createElement("span");
         creator.id = key;
         creator.innerText = sources[language][key];
@@ -364,7 +458,7 @@ async function getCachedArticles(request) {
 function validateSourceCatalog(catalog) {
     const requiredCountries = ["us", "es", "ve"];
     if (!catalog || typeof catalog !== "object" || !catalog.countries
-        || !catalog.serverlessFunctions || !catalog.currentsOverrides) {
+        || !catalog.sourceCategories || !catalog.serverlessFunctions || !catalog.currentsOverrides) {
         throw new Error("Source catalog is missing required sections");
     }
 
@@ -380,6 +474,27 @@ function validateSourceCatalog(catalog) {
                 throw new Error("Source catalog contains an invalid source in " + country);
             }
             sourceIds.add(source);
+        }
+
+        const countryCategories = catalog.sourceCategories[country];
+        if (!countryCategories || typeof countryCategories !== "object" || Array.isArray(countryCategories)) {
+            throw new Error("Source catalog has no valid " + country + " source categories");
+        }
+
+        const categorizedSources = new Set();
+        for (const [category, categorySources] of Object.entries(countryCategories)) {
+            if (!Object.prototype.hasOwnProperty.call(categoryLabels, category) || !Array.isArray(categorySources)) {
+                throw new Error("Source catalog contains an invalid category in " + country);
+            }
+            for (const source of categorySources) {
+                if (!Object.prototype.hasOwnProperty.call(countrySources, source) || categorizedSources.has(source)) {
+                    throw new Error("Source catalog contains an invalid category assignment for " + source);
+                }
+                categorizedSources.add(source);
+            }
+        }
+        if (categorizedSources.size !== Object.keys(countrySources).length) {
+            throw new Error("Source catalog has uncategorized sources in " + country);
         }
     }
 
@@ -412,6 +527,7 @@ async function loadSourceCatalog() {
         const catalog = await response.json();
         validateSourceCatalog(catalog);
         sources = catalog.countries;
+        sourceCategories = catalog.sourceCategories;
         serverSourceEndpoints = catalog.serverlessFunctions;
         const savedCountry = storage.get("country");
         const country = Object.prototype.hasOwnProperty.call(sources, savedCountry) ? savedCountry : "us";
@@ -479,6 +595,11 @@ function renderArticle(article, last) {
             }
         };
         creator.src = "https://images.weserv.nl/?url=" + article.image.replace("https://", "").replace("http://", "") + "&w=400&h=200&t=squaredown";
+        item.appendChild(creator);
+    } else {
+        creator = document.createElement("div");
+        creator.className = "article_image_placeholder";
+        creator.setAttribute("aria-hidden", "true");
         item.appendChild(creator);
     }
 
@@ -622,17 +743,6 @@ document.getElementById("drawer_es").onclick = function () {
     document.getElementById("drawer_ve").className = null;
     renderSources("es");
 };
-
-// dark theme 
-/*
-window.matchMedia("(prefers-color-scheme: dark)").onchange = function () {
-    const theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "#181818" : "#FFFFFF";
-    document.querySelector("meta[name=theme-color]").setAttribute("content", theme);
-};
-
-const theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "#181818" : "#FFFFFF";
-document.querySelector("meta[name=theme-color]").setAttribute("content", theme);
-*/
 
 if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/worker.js").catch(function (error) {

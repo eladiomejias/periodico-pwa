@@ -33,6 +33,9 @@ const { handler: sportBibleHandler } = require("../netlify/functions/sport-bible
 const { handler: talkSportHandler } = require("../netlify/functions/talk-sport");
 const { handler: guardianSportsHandler } = require("../netlify/functions/the-guardian-sports");
 const { handler: noticiaAlDiaHandler } = require("../netlify/functions/noticia-al-dia");
+const { handler: elNacionalHandler } = require("../netlify/functions/elnacional");
+const { handler: elPitazoHandler } = require("../netlify/functions/elpitazo");
+const { handler: elDiarioHandler } = require("../netlify/functions/eldiario");
 
 test("extracts title, description, image, and link from Marca RSS", () => {
     const xml = `<?xml version="1.0"?>
@@ -193,7 +196,10 @@ for (const [source, handler, atom = false] of [
     ["Sport Bible", sportBibleHandler, true],
     ["talkSPORT", talkSportHandler],
     ["The Guardian Sports", guardianSportsHandler],
-    ["Noticia al Día", noticiaAlDiaHandler]
+    ["Noticia al Día", noticiaAlDiaHandler],
+    ["El Nacional", elNacionalHandler],
+    ["El Pitazo", elPitazoHandler],
+    ["El Diario", elDiarioHandler]
 ]) {
     test("returns parsed articles from " + source + " feed", async (context) => {
         const originalFetch = global.fetch;
