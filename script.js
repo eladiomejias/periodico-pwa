@@ -208,12 +208,6 @@ function renderSources(language) {
     categoryWrapper.className = "source_category_wrapper";
     element.drawer.appendChild(categoryWrapper);
 
-    const categoryLabel = document.createElement("label");
-    categoryLabel.className = "source_category_label";
-    categoryLabel.htmlFor = "source_category";
-    categoryLabel.innerText = "Categoría";
-    categoryWrapper.appendChild(categoryLabel);
-
     const categorySelect = document.createElement("select");
     categorySelect.id = "source_category";
     categorySelect.setAttribute("aria-label", "Categoría");

@@ -564,15 +564,6 @@ body {
     margin: 8px 16px 12px;
 }
 
-.source_category_label {
-    display: block;
-    margin-bottom: 6px;
-    color: var(--theme-subtitle);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 16px;
-}
-
 #source_category {
     box-sizing: border-box;
     width: 100%;
