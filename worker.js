@@ -1,4 +1,4 @@
-const cache_name = "elperiodico-v13";
+const cache_name = "elperiodico-v15";
 const article_cache_name = "elperiodico-articles-v1";
 const fine_caches = [cache_name, article_cache_name];
 const max_cached_article_responses = 100;
@@ -57,13 +57,17 @@ async function fetchArticles(request) {
 }
 
 self.addEventListener("install", function (event) {
-    self.skipWaiting();
-
     event.waitUntil(
         caches.open(cache_name).then(function (cache) {
             return cache.addAll(static_files);
         })
     );
+});
+
+self.addEventListener("message", function (event) {
+    if (event.data && event.data.type === "SKIP_WAITING") {
+        self.skipWaiting();
+    }
 });
 
 self.addEventListener("fetch", function (event) {

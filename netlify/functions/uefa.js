@@ -1,5 +1,6 @@
 const cheerio = require("cheerio");
 
+const ENRICH_LIMIT = 10;
 const JSON_HEADERS = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "public, max-age=300"
@@ -31,7 +32,7 @@ function extractUefaArticles(html) {
         });
     });
 
-    return news.slice(0, 10);
+    return news;
 }
 
 async function addArticleMetadata(articles) {
@@ -83,10 +84,13 @@ exports.handler = async (event) => {
             throw new Error("No articles were found on UEFA's homepage");
         }
 
+        const enriched = await addArticleMetadata(articles.slice(0, ENRICH_LIMIT));
+        const news = enriched.concat(articles.slice(ENRICH_LIMIT));
+
         return {
             statusCode: 200,
             headers: JSON_HEADERS,
-            body: JSON.stringify({ status: "ok", news: await addArticleMetadata(articles) })
+            body: JSON.stringify({ status: "ok", news })
         };
     } catch (error) {
         console.error("Could not load UEFA headlines:", error);

@@ -2,6 +2,8 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { extractMarcaArticles, handler } = require("../netlify/functions/marca");
 const { handler: mundoDeportivoHandler } = require("../netlify/functions/mundo-deportivo");
+const { handler: futbolredHandler } = require("../netlify/functions/futbolred");
+const { handler: cbsHandler } = require("../netlify/functions/cbs");
 const { handler: xatakaHandler } = require("../netlify/functions/xataka");
 const { handler: laVanguardiaHandler } = require("../netlify/functions/lavanguardia");
 const { extractEfeArticles, handler: efeHandler } = require("../netlify/functions/efe");
@@ -104,6 +106,23 @@ test("extracts an image embedded in encoded RSS content", () => {
     );
 });
 
+test("decodes named HTML entities in RSS titles and authors", () => {
+    const xml = `<rss xmlns:dc="http://purl.org/dc/elements/1.1/">
+        <channel><item>
+            <title>Skydance&rsquo;s &ldquo;new&rdquo; deal &hellip;</title>
+            <link>/business/article.html</link>
+            <description>Tom &amp; Jerry&rsquo;s &nbsp;summary.</description>
+            <dc:creator>O&rsquo;Brien</dc:creator>
+        </item></channel>
+    </rss>`;
+
+    const [article] = extractRssArticles(xml, "https://www.example.com", "Fallback");
+
+    assert.equal(article.title, "Skydance’s “new” deal …");
+    assert.equal(article.author, "O’Brien");
+    assert.equal(article.description, "Tom & Jerry’s summary.");
+});
+
 test("extracts Atom entries and their metadata", () => {
     const xml = `<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
         <entry>
@@ -182,6 +201,7 @@ test("returns parsed articles from the Mundo Deportivo RSS feed", async (context
 for (const [source, handler, atom = false] of [
     ["Google News", googleNewsHandler],
     ["ESPN", espnHandler],
+    ["CBS Sports", cbsHandler],
     ["The New York Times", newYorkTimesHandler],
     ["BBC News", bbcHandler],
     ["The Verge", theVergeHandler, true],
@@ -236,7 +256,8 @@ for (const [source, handler] of [
     ["20 Minutos", veinteMinutosHandler],
     ["Sky Sports", skySportsHandler],
     ["TechRadar", techRadarHandler],
-    ["The Guardian", theGuardianHandler]
+    ["The Guardian", theGuardianHandler],
+    ["Futbolred", futbolredHandler]
 ]) {
     test("returns parsed articles from " + source + " RSS feed", async (context) => {
         const originalFetch = global.fetch;

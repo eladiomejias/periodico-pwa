@@ -1,9 +1,14 @@
 const cheerio = require("cheerio");
+const { decodeHTML } = require("entities");
 
 const JSON_HEADERS = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "public, max-age=300"
 };
+
+function decodeEntities(value) {
+    return decodeHTML(value || "").trim();
+}
 
 function extractRssArticles(xml, baseUrl, defaultAuthor) {
     const $ = cheerio.load(xml, { xmlMode: true });
@@ -13,7 +18,7 @@ function extractRssArticles(xml, baseUrl, defaultAuthor) {
     entries.each((_, item) => {
         const entry = $(item);
         const getField = (name) => entry.children().filter((__, node) => node.tagName === name).first();
-        const title = getField("title").text().trim();
+        const title = decodeEntities(getField("title").text());
         const linkField = getField("link");
         const articleUrl = linkField.attr("href") || linkField.text().trim();
 
@@ -28,7 +33,7 @@ function extractRssArticles(xml, baseUrl, defaultAuthor) {
             || getField("content").text().trim();
         const descriptionDocument = cheerio.load(rawDescription);
         const contentDocument = cheerio.load(rawContent);
-        const cleanDescription = descriptionDocument.text().replace(/\s+/g, " ").trim();
+        const cleanDescription = decodeEntities(descriptionDocument.text().replace(/\s+/g, " "));
         const description = cleanDescription.length > 280
             ? cleanDescription.slice(0, 277).trimEnd() + "..."
             : cleanDescription;
@@ -43,8 +48,8 @@ function extractRssArticles(xml, baseUrl, defaultAuthor) {
             || contentDocument("img").first().attr("src")
             || contentDocument("img").first().attr("data-src")
             || "";
-        const rawAuthor = getField("dc:creator").text().trim()
-            || getField("author").text().trim();
+        const rawAuthor = decodeEntities(getField("dc:creator").text())
+            || decodeEntities(getField("author").text());
 
         news.push({
             title,

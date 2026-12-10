@@ -26,6 +26,7 @@
       "sportbible.com": "Sport Bible",
       "skysports.com": "Sky Sports",
       "talksport.com": "Talk Sports",
+      "cbs": "CBS Sports",
       "zdnet.com": "ZDNET",
       "engadget.com": "Engadget",
       "techradar.com": "Techradar",
@@ -37,7 +38,9 @@
       "eldiario": "El Diario",
       "la-patilla": "La Patilla",
       "noticia-al-dia": "Noticia Al Dia",
-      "latest-news": "Ultimas noticias"
+      "latest-news": "Ultimas noticias",
+      "espn.com.ve": "ESPN",
+      "meridiano": "Meridiano"
     },
     "es": {
       "marca": "Diario Marca",
@@ -48,7 +51,9 @@
       "elmundo.es": "El Mundo",
       "efe.com": "EFE",
       "lavanguardia.com": "La Vanguardia",
-      "20minutos.es": "20 Minutos"
+      "20minutos.es": "20 Minutos",
+      "futbolred": "Futbolred",
+      "geeknetic": "Geeknetic"
     }
   },
   "sourceCategories": {
@@ -71,7 +76,8 @@
         "uefa.com",
         "sportbible.com",
         "skysports.com",
-        "talksport.com"
+        "talksport.com",
+        "cbs"
       ],
       "tech": [
         "theverge.com",
@@ -98,7 +104,10 @@
         "noticia-al-dia",
         "latest-news"
       ],
-      "sports": [],
+      "sports": [
+        "espn.com.ve",
+        "meridiano"
+      ],
       "tech": []
     },
     "es": {
@@ -111,11 +120,13 @@
       "sports": [
         "marca",
         "as.com",
-        "mundo-deportivo"
+        "mundo-deportivo",
+        "futbolred"
       ],
       "tech": [
         "xataka",
-        "wired-ai"
+        "wired-ai",
+        "geeknetic"
       ]
     }
   },
@@ -135,6 +146,7 @@
     "opensource.com": "open-source",
     "sportbible.com": "sport-bible",
     "talksport.com": "talk-sport",
+    "cbs": "cbs",
     "the-guardian-sports": "the-guardian-sports",
     "elnacional": "elnacional",
     "elpitazo": "elpitazo",
@@ -142,6 +154,7 @@
     "noticia-al-dia": "noticia-al-dia",
     "marca": "marca",
     "mundo-deportivo": "mundo-deportivo",
+    "futbolred": "futbolred",
     "as.com": "diario-as",
     "xataka": "xataka",
     "lavanguardia.com": "lavanguardia",
@@ -150,6 +163,9 @@
     "elmundo.es": "el-mundo",
     "20minutos.es": "veinte-minutos",
     "wired-ai": "wired-es-ai",
+    "geeknetic": "geeknetic",
+    "meridiano": "meridiano",
+    "espn.com.ve": "espn-ve",
     "skysports.com": "sky-sports",
     "zdnet.com": "zdnet",
     "techradar.com": "techradar",

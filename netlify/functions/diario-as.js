@@ -1,5 +1,6 @@
 const cheerio = require("cheerio");
 
+const ENRICH_LIMIT = 10;
 const JSON_HEADERS = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "public, max-age=300"
@@ -32,7 +33,7 @@ function extractAsArticleCards(html) {
         });
     });
 
-    return news.slice(0, 8);
+    return news;
 }
 
 async function addArticleDescriptions(articles) {
@@ -84,10 +85,13 @@ exports.handler = async (event) => {
             throw new Error("No articles were found on Diario AS's homepage");
         }
 
+        const enriched = await addArticleDescriptions(articles.slice(0, ENRICH_LIMIT));
+        const news = enriched.concat(articles.slice(ENRICH_LIMIT));
+
         return {
             statusCode: 200,
             headers: JSON_HEADERS,
-            body: JSON.stringify({ status: "ok", news: await addArticleDescriptions(articles) })
+            body: JSON.stringify({ status: "ok", news })
         };
     } catch (error) {
         console.error("Could not load Diario AS headlines:", error);

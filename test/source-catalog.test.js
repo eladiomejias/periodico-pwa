@@ -59,7 +59,7 @@ test("verified RSS publishers route through Netlify instead of Currents", () => 
         "news.google.com", "espn.com", "nytimes.com", "bbc.com", "theverge.com",
         "cnet.com", "wired.com", "lifehacker.com", "mashable.com", "androidauthority.com",
         "businessinsider.com", "sciencedaily.com", "opensource.com", "sportbible.com",
-        "talksport.com", "the-guardian-sports", "noticia-al-dia",
+        "talksport.com", "cbs", "the-guardian-sports", "noticia-al-dia",
         "elnacional", "elpitazo", "eldiario"
     ];
 
@@ -71,9 +71,9 @@ test("verified RSS publishers route through Netlify instead of Currents", () => 
 
 test("requested publishers are present in their country source lists", () => {
     const expectedSources = {
-        us: ["skysports.com", "zdnet.com", "techradar.com", "engadget.com", "pcmag.com", "theguardian.com", "uefa.com"],
+        us: ["skysports.com", "zdnet.com", "techradar.com", "engadget.com", "pcmag.com", "theguardian.com", "uefa.com", "cbs"],
         ve: ["la-patilla", "notitarde", "elnacional", "elpitazo", "eldiario"],
-        es: ["elmundo.es", "20minutos.es", "wired-ai"]
+        es: ["elmundo.es", "20minutos.es", "wired-ai", "futbolred"]
     };
 
     for (const [country, sourceIds] of Object.entries(expectedSources)) {

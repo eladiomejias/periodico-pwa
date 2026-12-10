@@ -92,7 +92,7 @@
         <div id="toolbar_tabs" class="notranslate"></div>
 
         <div id="toolbar_message">
-            <div id="toolbar_message_inner"></div>
+            <div id="toolbar_message_inner" lang="es" translate="yes"></div>
         </div>
     </div>
 
@@ -100,15 +100,21 @@
 
     <div id="drawer" class="notranslate">
         <div id="drawer_banner">
-            <div id="drawer_us">US</div>
-            <div id="drawer_es">ES</div>
-            <div id="drawer_ve">VE</div>
-            <div id="drawer_title">El periódico V3</div>
-            <div id="drawer_subtitle">
-                Fuentes RSS y Currents API.
+            <div id="drawer_heading">
+                <div id="drawer_title">El periódico V3</div>
+                <div id="drawer_subtitle">Fuentes RSS y Currents API.</div>
+            </div>
+            <div id="drawer_countries">
+                <div id="drawer_us">US</div>
+                <div id="drawer_es">ES</div>
+                <div id="drawer_ve">VE</div>
             </div>
             <div class="google-wrapper">
-                <div class="translate-label">Traducir contenido</div>
+                <div class="translate-label">
+                    <span>Traducir contenido</span>
+                    <button id="translate_reset" type="button">Ver original</button>
+                </div>
+                <div id="translate_dropdown"></div>
                 <div id="google_translate_element"></div>
             </div>
         </div>

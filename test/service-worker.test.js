@@ -182,7 +182,7 @@ test("keeps article responses while cleaning old app shell caches", async () => 
     const harness = createServiceWorkerHarness();
     await installWorker(harness);
     await harness.caches.open("elperiodico-articles-v1");
-    await harness.caches.open("elperiodico-v12");
+    await harness.caches.open("elperiodico-v14");
     await harness.caches.open("another-app-cache");
 
     let activationPromise;
@@ -194,7 +194,7 @@ test("keeps article responses while cleaning old app shell caches", async () => 
     await activationPromise;
 
     assert.deepEqual(await harness.caches.keys(), [
-        "elperiodico-v13",
+        "elperiodico-v15",
         "elperiodico-articles-v1",
         "another-app-cache"
     ]);

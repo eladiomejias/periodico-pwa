@@ -12,14 +12,15 @@
     "url": "git+https://github.com/eladiomejias/periodico-pwa.git"
   },
   "author": "",
-  "license": "ISC",
+  "license": "",
   "bugs": {
     "url": "https://github.com/eladiomejias/periodico-pwa/issues"
   },
   "homepage": "https://github.com/eladiomejias/periodico-pwa#readme",
   "dependencies": {
     "cheerio": "1.0.0",
-    "dotenv": "^10.0.0"
+    "dotenv": "^10.0.0",
+    "entities": "^4.5.0"
   },
   "devDependencies": {
     "@babel/cli": "^7.14.8",

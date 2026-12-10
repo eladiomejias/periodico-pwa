@@ -14,6 +14,16 @@ const categoryLabels = {
 };
 let activeCategory = "general";
 
+let currentSource = null;
+let currentEndpoint = "";
+let currentQueryParams = {};
+let currentPage = 0;
+let hasMoreArticles = false;
+let loadingMoreArticles = false;
+let lastArticleElement = null;
+let loadMoreSentinel = null;
+let loadMoreObserver = null;
+
 let creator, current, animate;
 
 const element = {
@@ -87,6 +97,106 @@ colorScheme.addEventListener("change", function (event) {
         updateThemeControl(event.matches);
     }
 });
+
+const translateReset = document.getElementById("translate_reset");
+const translateContainer = document.getElementById("google_translate_element");
+let translateResetTimer;
+
+function isPageTranslated() {
+    const match = document.cookie.match(/(?:^|;\s*)googtrans=([^;]+)/);
+    if (!match) return false;
+
+    const parts = decodeURIComponent(match[1]).split("/");
+    return Boolean(parts[2]) && parts[2] !== parts[1];
+}
+
+function updateTranslateReset() {
+    const translated = isPageTranslated();
+    translateReset.classList.toggle("active", translated);
+    return translated;
+}
+
+function watchTranslateChange() {
+    clearInterval(translateResetTimer);
+
+    let attempts = 0;
+    translateResetTimer = setInterval(function () {
+        attempts += 1;
+        if (updateTranslateReset() || attempts >= 30) {
+            clearInterval(translateResetTimer);
+        }
+    }, 200);
+}
+
+function bindTranslateCombo() {
+    if (!translateContainer) return;
+
+    const combo = translateContainer.querySelector("select");
+    if (!combo) return;
+
+    if (!combo.dataset.resetBound) {
+        combo.dataset.resetBound = "true";
+        combo.addEventListener("change", watchTranslateChange);
+    }
+
+    buildTranslateDropdown(combo);
+}
+
+function buildTranslateDropdown(combo) {
+    const slot = document.getElementById("translate_dropdown");
+    if (!slot || slot.dataset.built) return;
+
+    const items = Array.prototype.slice.call(combo.options)
+        .filter(function (option) { return option.value; })
+        .map(function (option) {
+            return { value: option.value, label: option.textContent.trim() };
+        });
+    if (items.length === 0) return;
+
+    slot.dataset.built = "true";
+
+    const dropdown = createDropdown(items, combo.value, "Idioma", function (value) {
+        combo.value = value;
+        combo.dispatchEvent(new Event("change", { bubbles: true }));
+    }, "Seleccionar idioma");
+
+    slot.appendChild(dropdown);
+}
+
+function clearGoogTransCookie() {
+    const host = location.hostname;
+    const base = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+    const domains = [host, "." + host];
+    const bare = host.replace(/^www\./, "");
+    if (bare !== host) {
+        domains.push(bare, "." + bare);
+    }
+
+    document.cookie = base;
+    domains.forEach(function (domain) {
+        document.cookie = base + "; domain=" + domain;
+    });
+}
+
+translateReset.onclick = function () {
+    clearGoogTransCookie();
+    location.reload();
+};
+
+if (translateContainer) {
+    new MutationObserver(bindTranslateCombo)
+        .observe(translateContainer, { childList: true, subtree: true });
+    bindTranslateCombo();
+}
+
+document.addEventListener("change", function (event) {
+    if (event.target && event.target.classList
+        && event.target.classList.contains("goog-te-combo")) {
+        watchTranslateChange();
+    }
+});
+
+updateTranslateReset();
 
 const left = document.getElementById("toolbar_left");
 const right = document.getElementById("toolbar_right");
@@ -187,6 +297,144 @@ element.blocker.ontouchend = element.blocker.ontouchcancel = function (event) {
     }
 };
 
+let openDropdown = null;
+
+function closeDropdown() {
+    if (!openDropdown) return;
+
+    openDropdown.classList.remove("open");
+    const trigger = openDropdown.querySelector(".dropdown_trigger");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+    openDropdown = null;
+}
+
+function createSvgIcon(pathData, className) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", className);
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", pathData);
+    svg.appendChild(path);
+    return svg;
+}
+
+function createDropdown(items, selectedValue, ariaLabel, onSelect, placeholder) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "dropdown";
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "dropdown_trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("aria-label", ariaLabel);
+
+    const triggerLabel = document.createElement("span");
+    triggerLabel.className = "dropdown_label";
+    trigger.appendChild(triggerLabel);
+    trigger.appendChild(createSvgIcon("M6 9l6 6 6-6", "dropdown_chevron"));
+
+    wrapper.appendChild(trigger);
+
+    const list = document.createElement("div");
+    list.className = "dropdown_list";
+    list.setAttribute("role", "listbox");
+    wrapper.appendChild(list);
+
+    let current = selectedValue;
+    const options = [];
+
+    function applySelection(value) {
+        current = value;
+        const match = items.filter(function (item) { return item.value === value; })[0];
+        triggerLabel.innerText = match ? match.label : (placeholder || "");
+        options.forEach(function (option) {
+            const isSelected = option.dataset.value === value;
+            option.classList.toggle("selected", isSelected);
+            option.setAttribute("aria-selected", isSelected ? "true" : "false");
+        });
+    }
+
+    function choose(value) {
+        if (value !== current) {
+            applySelection(value);
+            if (onSelect) onSelect(value);
+        }
+        closeDropdown();
+        trigger.focus();
+    }
+
+    items.forEach(function (item) {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "dropdown_option";
+        option.dataset.value = item.value;
+        option.setAttribute("role", "option");
+
+        const label = document.createElement("span");
+        label.className = "dropdown_option_label";
+        label.innerText = item.label;
+        option.appendChild(label);
+        option.appendChild(createSvgIcon("M20 6L9 17l-5-5", "dropdown_check"));
+
+        option.onclick = function () {
+            choose(item.value);
+        };
+        option.onkeydown = function (event) {
+            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+            event.preventDefault();
+            const step = event.key === "ArrowDown" ? 1 : -1;
+            options[(options.indexOf(option) + step + options.length) % options.length].focus();
+        };
+
+        list.appendChild(option);
+        options.push(option);
+    });
+
+    applySelection(current);
+
+    trigger.onclick = function (event) {
+        event.stopPropagation();
+        if (wrapper.classList.contains("open")) {
+            closeDropdown();
+            return;
+        }
+        closeDropdown();
+        wrapper.classList.add("open");
+        trigger.setAttribute("aria-expanded", "true");
+        openDropdown = wrapper;
+    };
+
+    trigger.onkeydown = function (event) {
+        if (event.key === "Escape") {
+            closeDropdown();
+            return;
+        }
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+
+        event.preventDefault();
+        if (!wrapper.classList.contains("open")) {
+            wrapper.classList.add("open");
+            trigger.setAttribute("aria-expanded", "true");
+            openDropdown = wrapper;
+        }
+        const target = event.key === "ArrowDown" ? options[0] : options[options.length - 1];
+        target.focus();
+    };
+
+    wrapper.setSelected = function (value) {
+        applySelection(value);
+    };
+
+    return wrapper;
+}
+
+document.addEventListener("click", closeDropdown);
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeDropdown();
+});
+
 function renderSources(language) {
     if (!sources[language]) return;
 
@@ -204,28 +452,21 @@ function renderSources(language) {
         : availableCategories[0];
     storage.set("category-" + language, activeCategory);
 
-    const categoryWrapper = document.createElement("div");
-    categoryWrapper.className = "source_category_wrapper";
-    element.drawer.appendChild(categoryWrapper);
-
-    const categorySelect = document.createElement("select");
-    categorySelect.id = "source_category";
-    categorySelect.setAttribute("aria-label", "Categoría");
-    categoryWrapper.appendChild(categorySelect);
-
-    availableCategories.forEach(function (category) {
-        const option = document.createElement("option");
-        option.value = category;
-        option.innerText = categoryLabels[category];
-        categorySelect.appendChild(option);
-    });
-    categorySelect.value = activeCategory;
-    categorySelect.onchange = function () {
-        activeCategory = categorySelect.value;
-        storage.set("category-" + language, activeCategory);
-        renderSourceList(language, activeCategory);
-        renderTabs(language, activeCategory);
-    };
+    const categoryDropdown = createDropdown(
+        availableCategories.map(function (category) {
+            return { value: category, label: categoryLabels[category] };
+        }),
+        activeCategory,
+        "Categoría",
+        function (category) {
+            activeCategory = category;
+            storage.set("category-" + language, activeCategory);
+            renderSourceList(language, activeCategory);
+            renderTabs(language, activeCategory);
+        }
+    );
+    categoryDropdown.classList.add("dropdown_block");
+    element.drawer.appendChild(categoryDropdown);
 
     const sourceList = document.createElement("div");
     sourceList.id = "drawer_sources";
@@ -335,6 +576,9 @@ function renderTabs(language, category) {
 }
 
 function clearArticleContent() {
+    removeLoadMoreSentinel();
+    lastArticleElement = null;
+
     while (element.content.lastChild !== element.offline) {
         element.content.removeChild(element.content.lastChild);
     }
@@ -347,6 +591,7 @@ function clearArticleContent() {
 function requestArticles(source) {
     addLoader();
     clearArticleContent();
+    element.content.scrollTop = 0;
 
     const countryLow = storage.get("country") || "us";
     document.documentElement.lang = countryLow === "us" ? "en" : "es";
@@ -357,12 +602,20 @@ function requestArticles(source) {
         return;
     }
 
+    currentSource = source;
+    currentPage = 0;
+    hasMoreArticles = false;
+    loadingMoreArticles = false;
+
     if (serverSourceEndpoints[source]) {
-        getServerArticles(source, serverSourceEndpoints[source]);
-        return;
+        currentEndpoint = serverSourceEndpoints[source];
+        currentQueryParams = {};
+    } else {
+        currentEndpoint = "currents";
+        currentQueryParams = { source, country: countryLow };
     }
 
-    getServerArticles(source, "currents", { source, country: countryLow });
+    getServerArticles(1);
 }
 
 function showEmptyState() {
@@ -382,21 +635,22 @@ function handleArticleLoadError(source, error) {
     showOfflineState();
 }
 
-async function getServerArticles(source, endpoint, queryParams) {
-    try {
-        const query = queryParams ? "?" + new URLSearchParams(queryParams).toString() : "";
-        const request = new Request(new URL("/.netlify/functions/" + endpoint + query, location.origin));
-        let result;
+async function getServerArticles(page) {
+    const params = Object.assign({}, currentQueryParams, { page: page });
+    const query = "?" + new URLSearchParams(params).toString();
+    const request = new Request(new URL("/.netlify/functions/" + currentEndpoint + query, location.origin));
+    let result;
 
+    try {
         try {
             const response = await fetch(request);
             if (!response.ok) {
-                throw new Error(endpoint + " function returned HTTP " + response.status);
+                throw new Error(currentEndpoint + " function returned HTTP " + response.status);
             }
 
             result = await response.clone().json();
             if (!result || !Array.isArray(result.news)) {
-                throw new Error(endpoint + " function returned an invalid response");
+                throw new Error(currentEndpoint + " function returned an invalid response");
             }
 
             await saveArticlesForOfflineUse(request, response);
@@ -406,13 +660,33 @@ async function getServerArticles(source, endpoint, queryParams) {
 
             result = await cachedResponse.json();
             if (!result || !Array.isArray(result.news)) {
-                throw new Error("Cached " + endpoint + " response is invalid");
+                throw new Error("Cached " + currentEndpoint + " response is invalid");
             }
         }
 
-        combineArticles(result.news);
+        currentPage = typeof result.page === "number" ? result.page : page;
+        hasMoreArticles = Boolean(result.hasMore);
+
+        if (page === 1) {
+            combineArticles(result.news);
+        } else {
+            appendArticles(result.news);
+        }
+
+        if (hasMoreArticles && result.news.length > 0) {
+            addLoadMoreSentinel();
+        } else {
+            hasMoreArticles = false;
+            removeLoadMoreSentinel();
+        }
     } catch (error) {
-        handleArticleLoadError(source, error);
+        if (page === 1) {
+            handleArticleLoadError(currentSource, error);
+        } else {
+            console.error("Could not load more articles for " + currentSource + ":", error);
+            hasMoreArticles = false;
+            removeLoadMoreSentinel();
+        }
     } finally {
         disableLoader();
     }
@@ -553,11 +827,67 @@ function combineArticles(latest) {
     creator.innerText = "Latest headlines";
     element.content.appendChild(creator);
 
-    for (let counter = 0; counter < latest.length; counter++) {
-        renderArticle(latest[counter], counter + 1 === latest.length);
+    element.content.classList.add("active");
+
+    appendArticles(latest);
+}
+
+function appendArticles(latest) {
+    if (!Array.isArray(latest) || latest.length === 0) return;
+
+    if (lastArticleElement) {
+        lastArticleElement.style.border = null;
     }
 
-    element.content.classList.add("active");
+    latest.forEach(function (article) {
+        renderArticle(article, false);
+    });
+
+    lastArticleElement = element.content.lastElementChild;
+    if (lastArticleElement) {
+        lastArticleElement.style.border = "none";
+    }
+}
+
+function removeLoadMoreSentinel() {
+    if (loadMoreObserver) {
+        loadMoreObserver.disconnect();
+        loadMoreObserver = null;
+    }
+    if (loadMoreSentinel && loadMoreSentinel.parentNode) {
+        loadMoreSentinel.parentNode.removeChild(loadMoreSentinel);
+    }
+    loadMoreSentinel = null;
+}
+
+function addLoadMoreSentinel() {
+    removeLoadMoreSentinel();
+
+    loadMoreSentinel = document.createElement("div");
+    loadMoreSentinel.id = "load_more";
+    loadMoreSentinel.setAttribute("aria-hidden", "true");
+    creator = document.createElement("span");
+    creator.className = "load_more_spinner";
+    loadMoreSentinel.appendChild(creator);
+    element.content.appendChild(loadMoreSentinel);
+
+    if ("IntersectionObserver" in window) {
+        loadMoreObserver = new IntersectionObserver(function (entries) {
+            if (entries.some(function (entry) { return entry.isIntersecting; })) {
+                loadMoreArticles();
+            }
+        }, { root: null, rootMargin: "400px 0px" });
+        loadMoreObserver.observe(loadMoreSentinel);
+    }
+}
+
+function loadMoreArticles() {
+    if (loadingMoreArticles || !hasMoreArticles || !currentEndpoint) return;
+
+    loadingMoreArticles = true;
+    getServerArticles(currentPage + 1).finally(function () {
+        loadingMoreArticles = false;
+    });
 }
 
 // render articles / news
@@ -573,11 +903,17 @@ function renderArticle(article, last) {
     };
 
     if (article.image) {
+        const imageWrapper = document.createElement("div");
+        imageWrapper.className = "article_image_wrapper";
+        item.appendChild(imageWrapper);
+
         creator = document.createElement("img");
         creator.className = "article_image";
         creator.alt = article.title;
+        creator.loading = "lazy";
+        creator.decoding = "async";
         creator.onload = function () {
-            this.style.opacity = "1";
+            imageWrapper.classList.add("loaded");
         };
         let usingOriginalImage = false;
         creator.onerror = function () {
@@ -585,11 +921,11 @@ function renderArticle(article, last) {
                 usingOriginalImage = true;
                 this.src = article.image;
             } else {
-                this.style.display = "none";
+                imageWrapper.classList.add("error");
             }
         };
         creator.src = "https://images.weserv.nl/?url=" + article.image.replace("https://", "").replace("http://", "") + "&w=400&h=200&t=squaredown";
-        item.appendChild(creator);
+        imageWrapper.appendChild(creator);
     } else {
         creator = document.createElement("div");
         creator.className = "article_image_placeholder";
@@ -691,12 +1027,17 @@ let scroll = 0;
 element.content.onscroll = function () {
     element.toolbar.className = (element.content.scrollTop > 56 && element.content.scrollTop > scroll) ? "active" : null;
     scroll = element.content.scrollTop;
+
+    if (loadMoreSentinel && hasMoreArticles && !loadingMoreArticles
+        && element.content.scrollTop + element.content.clientHeight >= element.content.scrollHeight - 400) {
+        loadMoreArticles();
+    }
 };
 
 document.getElementById("toolbar_favorite").onclick = function () {
     const toolbar_message = document.getElementById("toolbar_message");
     const toolbar_message_inner = document.getElementById("toolbar_message_inner");
-    toolbar_message_inner.innerHTML = current.innerHTML + " set as default source.";
+    toolbar_message_inner.innerHTML = current.innerHTML + " seleccionado como fuente por defecto.";
     toolbar_message.className = "active";
     toolbar_message_inner.style.transition = "transform 320ms";
     toolbar_message_inner.style.transform = "translateY(40px)";
@@ -738,9 +1079,97 @@ document.getElementById("drawer_es").onclick = function () {
     renderSources("es");
 };
 
+let serviceWorkerRegistration = null;
+let updateRequested = false;
+const isStandaloneApp = window.matchMedia("(display-mode: standalone)").matches
+    || window.navigator.standalone === true;
+
+function requestSkipWaiting(worker) {
+    if (worker) worker.postMessage({ type: "SKIP_WAITING" });
+}
+
+function showUpdateBanner() {
+    if (document.getElementById("update_banner")) return;
+
+    const banner = document.createElement("div");
+    banner.id = "update_banner";
+    banner.setAttribute("role", "alert");
+
+    const text = document.createElement("span");
+    text.className = "update_banner_text";
+    text.innerText = "Hay una nueva versión disponible.";
+    banner.appendChild(text);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "update_banner_button";
+    button.innerText = "Actualizar";
+    button.onclick = function () {
+        button.disabled = true;
+        text.innerText = "Actualizando…";
+        activateWaitingWorker();
+    };
+    banner.appendChild(button);
+
+    document.body.appendChild(banner);
+    requestAnimationFrame(function () {
+        banner.classList.add("active");
+    });
+}
+
+function activateWaitingWorker() {
+    updateRequested = true;
+
+    const worker = serviceWorkerRegistration
+        && (serviceWorkerRegistration.waiting || serviceWorkerRegistration.installing);
+    if (worker) {
+        requestSkipWaiting(worker);
+    } else {
+        window.location.reload();
+    }
+}
+
+function handleServiceWorkerUpdate(worker) {
+    if (isStandaloneApp) {
+        showUpdateBanner();
+    } else {
+        requestSkipWaiting(worker);
+    }
+}
+
 if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/worker.js").catch(function (error) {
-        console.error("Could not register service worker:", error);
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (updateRequested) window.location.reload();
+    });
+
+    window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/worker.js").then(function (registration) {
+            serviceWorkerRegistration = registration;
+
+            if (registration.waiting && navigator.serviceWorker.controller) {
+                handleServiceWorkerUpdate(registration.waiting);
+            }
+
+            registration.addEventListener("updatefound", function () {
+                const newWorker = registration.installing;
+                if (!newWorker) return;
+
+                newWorker.addEventListener("statechange", function () {
+                    if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                        handleServiceWorkerUpdate(registration.waiting || newWorker);
+                    }
+                });
+            });
+
+            document.addEventListener("visibilitychange", function () {
+                if (document.visibilityState === "visible") registration.update();
+            });
+            setInterval(function () {
+                registration.update();
+            }, 60 * 60 * 1000);
+        }).catch(function (error) {
+            console.error("Could not register service worker:", error);
+        });
     });
 }
 

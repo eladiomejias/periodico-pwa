@@ -1,5 +1,6 @@
 const path = require("node:path");
 const catalog = require("../../sources.json");
+const { PAGE_SIZE, readPageNumber, paginateNews } = require("../shared/paginate");
 
 require("dotenv").config({ path: path.resolve(__dirname, "../../.env") });
 
@@ -48,7 +49,7 @@ exports.handler = async (event) => {
     }
 
     const query = event.queryStringParameters || {};
-    if (Object.keys(query).some((key) => key !== "source" && key !== "country")) {
+    if (Object.keys(query).some((key) => key !== "source" && key !== "country" && key !== "page")) {
         return jsonResponse(400, { error: "Invalid Currents query parameters" });
     }
 
@@ -91,9 +92,15 @@ exports.handler = async (event) => {
             throw new Error("Currents API returned an invalid response");
         }
 
+        const page = readPageNumber(event);
+        const { news, hasMore } = paginateNews(result.news, page);
+
         return jsonResponse(200, {
             status: result.status || "ok",
-            news: result.news
+            page,
+            pageSize: PAGE_SIZE,
+            hasMore,
+            news
         }, SUCCESS_HEADERS);
     } catch (error) {
         console.error("Could not load Currents articles for " + source + ":", error);
