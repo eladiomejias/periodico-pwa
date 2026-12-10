@@ -23,6 +23,8 @@ let loadingMoreArticles = false;
 let lastArticleElement = null;
 let loadMoreSentinel = null;
 let loadMoreObserver = null;
+let sourceReorder = null;
+let sourceReorderTime = 0;
 
 let creator, current, animate;
 
@@ -475,6 +477,174 @@ function renderSources(language) {
     renderTabs(language, activeCategory);
 }
 
+function sourceOrderKey(language, category) {
+    return "order-" + language + "-" + category;
+}
+
+function getSavedSourceOrder(language, category) {
+    const raw = storage.get(sourceOrderKey(language, category));
+    if (!raw) return [];
+
+    try {
+        const order = JSON.parse(raw);
+        if (Array.isArray(order)) {
+            return order.filter(function (source) { return typeof source === "string"; });
+        }
+    } catch (error) {
+        console.error("Could not read source order:", error);
+    }
+    return [];
+}
+
+function saveSourceOrder(language, category, order) {
+    storage.set(sourceOrderKey(language, category), JSON.stringify(order));
+}
+
+function orderedCategorySources(language, category) {
+    const categorySources = new Set(sourceCategories[language][category]);
+    const defaults = Object.keys(sources[language]).filter(function (key) {
+        return categorySources.has(key);
+    });
+
+    const ordered = [];
+    getSavedSourceOrder(language, category).forEach(function (key) {
+        if (categorySources.has(key) && ordered.indexOf(key) === -1) {
+            ordered.push(key);
+        }
+    });
+    defaults.forEach(function (key) {
+        if (ordered.indexOf(key) === -1) {
+            ordered.push(key);
+        }
+    });
+    return ordered;
+}
+
+function applySavedTabOrder(language, category) {
+    orderedCategorySources(language, category).forEach(function (key) {
+        const tab = document.getElementById(key);
+        if (tab && tab.parentNode === element.toolbar_tabs) {
+            element.toolbar_tabs.appendChild(tab);
+        }
+    });
+
+    const indicator = document.getElementById("toolbar_indicator");
+    if (indicator) element.toolbar_tabs.appendChild(indicator);
+}
+
+function blockSourceReorderScroll(event) {
+    event.preventDefault();
+}
+
+function bindSourceReorder(item, language, category) {
+    let pressTimer = null;
+    let startY = 0;
+    let startX = 0;
+
+    function cancelPress() {
+        if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+        }
+    }
+
+    item.addEventListener("pointerdown", function (event) {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        startX = event.clientX;
+        startY = event.clientY;
+        cancelPress();
+        pressTimer = setTimeout(function () {
+            pressTimer = null;
+            beginSourceReorder(item, language, category);
+        }, 400);
+    });
+
+    item.addEventListener("pointermove", function (event) {
+        if (!pressTimer) return;
+        if (Math.abs(event.clientY - startY) > 10 || Math.abs(event.clientX - startX) > 10) {
+            cancelPress();
+        }
+    });
+
+    item.addEventListener("pointerup", cancelPress);
+    item.addEventListener("pointercancel", cancelPress);
+}
+
+function beginSourceReorder(item, language, category) {
+    const container = document.getElementById("drawer_sources");
+    if (sourceReorder || !container || !container.contains(item)) return;
+
+    sourceReorder = {
+        item: item,
+        container: container,
+        language: language,
+        category: category,
+        moved: false
+    };
+    sourceReorderTime = Date.now();
+
+    item.classList.add("source_dragging");
+    element.drawer.style.touchAction = "none";
+    element.drawer.addEventListener("touchmove", blockSourceReorderScroll, { passive: false });
+    window.addEventListener("pointermove", onSourceReorderMove);
+    window.addEventListener("pointerup", onSourceReorderEnd);
+    window.addEventListener("pointercancel", onSourceReorderEnd);
+}
+
+function onSourceReorderMove(event) {
+    const state = sourceReorder;
+    if (!state) return;
+
+    const pointerY = event.clientY;
+    const items = Array.prototype.slice.call(state.container.querySelectorAll(".source"));
+    let target = null;
+
+    for (let index = 0; index < items.length; index++) {
+        const sibling = items[index];
+        if (sibling === state.item) continue;
+        const rect = sibling.getBoundingClientRect();
+        if (pointerY < rect.top + rect.height / 2) {
+            target = sibling;
+            break;
+        }
+    }
+
+    if (target) {
+        if (state.item.nextElementSibling !== target) {
+            state.container.insertBefore(state.item, target);
+            state.moved = true;
+        }
+    } else if (state.container.lastElementChild !== state.item) {
+        state.container.appendChild(state.item);
+        state.moved = true;
+    }
+}
+
+function onSourceReorderEnd() {
+    const state = sourceReorder;
+    if (!state) return;
+
+    window.removeEventListener("pointermove", onSourceReorderMove);
+    window.removeEventListener("pointerup", onSourceReorderEnd);
+    window.removeEventListener("pointercancel", onSourceReorderEnd);
+    element.drawer.removeEventListener("touchmove", blockSourceReorderScroll, { passive: false });
+    element.drawer.style.touchAction = "";
+
+    sourceReorder = null;
+    state.item.classList.remove("source_dragging");
+    sourceReorderTime = Date.now();
+
+    if (state.moved) {
+        const order = Array.prototype.slice.call(state.container.querySelectorAll(".source"))
+            .map(function (el) { return el.dataset.source; })
+            .filter(Boolean);
+        saveSourceOrder(state.language, state.category, order);
+        applySavedTabOrder(state.language, state.category);
+    }
+
+    renderSourceList(state.language, state.category);
+}
+
 function renderSourceList(language, category) {
     const sourceList = document.getElementById("drawer_sources");
     while (sourceList.firstChild) {
@@ -482,10 +652,10 @@ function renderSourceList(language, category) {
     }
 
     const excludedSources = getExcludedSources();
-    const categorySources = new Set(sourceCategories[language][category]);
-    Object.keys(sources[language]).filter((key) => categorySources.has(key)).forEach(function (key) {
+    orderedCategorySources(language, category).forEach(function (key) {
         const item = document.createElement("div");
         item.className = "source";
+        item.dataset.source = key;
         sourceList.appendChild(item);
 
         creator = document.createElement("span");
@@ -503,6 +673,7 @@ function renderSourceList(language, category) {
         }
 
         item.onclick = function () {
+            if (Date.now() - sourceReorderTime < 350) return;
             if (!storage.available()) return;
             const excluded = getExcludedSources();
 
@@ -517,6 +688,8 @@ function renderSourceList(language, category) {
             }
             renderTabs(language, category);
         };
+
+        bindSourceReorder(item, language, category);
     });
 }
 
@@ -538,7 +711,6 @@ function getExcludedSources() {
 
 function renderTabs(language, category) {
     const excludedSources = getExcludedSources();
-    const categorySources = new Set(sourceCategories[language][category]);
 
     while (element.toolbar_tabs.firstChild) {
         element.toolbar_tabs.removeChild(element.toolbar_tabs.firstChild);
@@ -546,8 +718,8 @@ function renderTabs(language, category) {
 
     clearArticleContent();
 
-    Object.keys(sources[language]).forEach(function (key) {
-        if (!categorySources.has(key) || excludedSources.includes(key)) return;
+    orderedCategorySources(language, category).forEach(function (key) {
+        if (excludedSources.includes(key)) return;
         creator = document.createElement("span");
         creator.id = key;
         creator.innerText = sources[language][key];

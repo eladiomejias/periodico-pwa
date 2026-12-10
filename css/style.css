@@ -546,6 +546,12 @@ body {
     margin-bottom: 16px;
 }
 
+#drawer_logo {
+    width: 190px;
+    height: 50px;
+    margin-bottom: 6px;
+}
+
 #drawer_title {
     color: var(--theme-title);
     font-size: 20px;
@@ -606,6 +612,14 @@ body {
     width: 100%;
     cursor: pointer;
     transition: background 320ms;
+}
+
+.source_dragging {
+    z-index: 5;
+    background: var(--theme-seperation);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    transform: scale(1.02);
+    transition: none;
 }
 
 .dropdown {

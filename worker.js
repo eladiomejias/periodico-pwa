@@ -1,4 +1,4 @@
-const cache_name = "elperiodico-v15";
+const cache_name = "elperiodico-v17";
 const article_cache_name = "elperiodico-articles-v1";
 const fine_caches = [cache_name, article_cache_name];
 const max_cached_article_responses = 100;
